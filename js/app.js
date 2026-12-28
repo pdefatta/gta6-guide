@@ -3,12 +3,14 @@ const $=s=>document.querySelector(s),view=$('#view');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const KEY='gta6-guide-v1',TIP='gta6-guide-tip';
 const APP=document.documentElement.hasAttribute('data-app'); // true in the installable version
-const fresh=()=>({ch:1,pad:'ps',spoil:false,fin:false,step:{},on:{},played:{},hold:null,slots:{},prog:{}});
+const fresh=()=>({ch:1,pad:'ps',spoil:false,fin:false,step:{},on:{},did:{},aside:{},hold:null,slots:{},prog:{}});
 const S=fresh();
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+// Before missions had their own ticks, only the save reminders remembered what was played.
+const oldPlays=o=>{if(o.played&&!o.did){o.did={};MISSIONS.forEach(m=>{if(m.s&&o.played[m.s[0]])o.did[m.id]=1})}delete o.played;return o};
+try{Object.assign(S,oldPlays(JSON.parse(localStorage.getItem(KEY)||'{}')))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 // What the current page is showing. None of this is saved.
-const V={see:0,slot:'',hint:{},keep:new Set,at:'',pick:'',night:false,job:'Store',heat:{},cu:0,msg:'',pending:null,wipe:false};
+const V={see:0,info:0,names:false,slot:'',hint:{},keep:new Set,at:'',pick:'',night:false,job:'Store',heat:{},cu:0,msg:'',pending:null,wipe:false};
 
 // ---- lookups
 const FINDS=[...GUNS,...LASTING,...BUYS,...LATER,...CARS],PEOPLE=[...CHAINS,...MOMENTS,...SECRETS];
@@ -24,7 +26,10 @@ const gone=x=>x.end&&(S.ch>x.end||S.fin)&&!done(x.id);
 const CH=n=>CHAPTERS[n-1];
 const val=id=>id==='p-story'?(S.fin?1:0):Math.min(PROG[id][2],S.prog[id]||0);
 const full=()=>Object.keys(PROG).filter(id=>val(id)>=PROG[id][2]).length;
-const nextSave=()=>S.fin?null:SAVES.find(m=>m[1]===S.ch&&!S.played[m[0]]);
+const MS={};MISSIONS.forEach(m=>MS[m.id]=m);
+const inCh=n=>MISSIONS.filter(m=>m.ch===n);
+// The mission you're on: the first one left in this chapter that you haven't set aside.
+const cur=()=>{if(S.fin)return null;const l=inCh(S.ch);return l.find(m=>!S.did[m.id]&&!S.aside[m.id])||l.find(m=>!S.did[m.id])||l[l.length-1]};
 
 // ---- pieces
 const top=(c,h,x='')=>`<header class="top"><div class="crumb">${c} /</div><h1 tabindex="-1">${h}</h1>${x}</header>`;
@@ -51,26 +56,44 @@ function hero(see){
   return`<div class="hero">${HEROMAP}<div class="in">${ROADS}<path d="${ROUTE[reach-1]}" stroke="#54e0cc" stroke-width="7" stroke-linejoin="round" fill="none"/></svg>${STOPS.map(([x,y],i)=>`<button class="stop ${i+1<S.ch||S.fin?'past':i+1===S.ch?'cur':''}" style="left:${x}px;top:${y}px" data-act="see" data-v="${i+1}" aria-pressed="${see===i+1}" aria-label="Chapter ${i+1}${i+1===S.ch&&!S.fin?', where you are':''}"><span>${i+1}</span></button>`).join('')}</div><div class="ttl"><div class="crumb">Chapter ${see} /</div><h1 tabindex="-1">${hid?'Not yet':c.name}</h1></div></div>`;
 }
 function slotGrid(act){return`<div class="slots" role="group" aria-label="Save slot">${Array.from({length:15},(_,i)=>{const u=S.slots[i+1];return`<button class="${u?'used':''}" data-act="${act}" data-v="${i+1}" aria-label="Slot ${i+1}${u?', holds '+esc(u.t):''}">${i+1}</button>`}).join('')}</div>`}
-function saveCard(){
-  const m=nextSave();if(!m)return'';
-  const end=m[3]==='e',n=esc(m[2]),h=S.hold?.id===m[0]?S.hold:null;
-  const go=btn(end?'I finished the chapter':'I played it','played','dk'),skip=`<button class="txt un" data-act="played">${end?'I already finished the chapter':'Skip this one'}</button>`;
+const keyed=l=>l.map(t=>`<li>${pad(t)}</li>`).join('');
+function savePart(m){ // only for missions that need a manual save
+  const end=m.s[1]==='e',h=S.hold?.id===m.s[0]?S.hold:null;
   let head,text,rest;
-  if(V.slot===m[0]){head='Which slot did you use?';text='Dark ones are in use. Tap one to replace it.';rest=slotGrid('slot')+`<button class="txt un" data-act="slot" data-v="0">Skip the slot number</button>`}
-  else if(h){head=h.slot?'Saved in slot '+h.slot:'Saved. Go play it';text=`Change your mind about ${n.replace(/[.!?]$/,'')}? ${h.slot?'Load slot '+h.slot+'.':'Load that save.'}`;rest=`<div class="row">${go}<button class="txt un" data-act="unhold">Change the slot</button></div>`}
-  else{head='Save before '+n;text=end?"There's no way back after it, and you can't save once it starts.":"It has a choice that sticks, and you can't save once it starts.";rest=`<p style="margin-top:8px;font-weight:700">${S.pad==='ps'?'Options':'Menu'}, then Game, then Save Game</p><div class="row">${btn('I saved','saved','dk')}${skip}</div>`}
-  return`<section class="card ${h&&!V.slot?'held':''}" aria-label="Save reminder"><div class="hh">${DISK}<div><h2>${head}</h2><p>${text}</p></div></div>${rest}</section>`;
+  if(V.slot===m.s[0]){head='Which slot did you use?';text='Dark ones are in use. Tap one to replace it.';rest=slotGrid('slot')+`<button class="txt un" data-act="slot" data-v="0">Skip the slot number</button>`}
+  else if(h){head=h.slot?'Saved in slot '+h.slot:'Saved. Go play it';text=`Change your mind later? ${h.slot?'Load slot '+h.slot+'.':'Load that save.'}`;rest=`<button class="txt un" data-act="unhold">Change the slot</button>`}
+  else{head='Save first';text=(end?"There's no way back after it, and you can't save once it starts.":"It has a choice that sticks, and you can't save once it starts.")+` <b>${S.pad==='ps'?'Options':'Menu'}, then Game, then Save Game.</b>`;rest=`<div class="row">${btn('I saved','saved','dk')}</div>`}
+  return`<div class="sv ${h&&!V.slot?'held':''}"><div class="hh">${DISK}<div><h3>${head}</h3><p>${text}</p></div></div>${rest}</div>`;
+}
+const canBack=m=>m.ch>1||inCh(m.ch).indexOf(m)>0;
+function missionCard(){
+  const m=cur(),l=inCh(S.ch),i=l.indexOf(m),last=i===l.length-1,left=l.filter(x=>!S.did[x.id]),held=S.hold&&S.hold.id===m.s?.[0];
+  const facts=[['Where',m.w],['Play as',m.who],['Map name',m.map]].filter(f=>f[1]);
+  return`<section class="card ms" aria-label="Next mission"><div class="body"><div class="top2"><b>${last?'Last mission of the chapter':'Next mission'}</b><span>${i+1} of ${l.length}</span></div><h2>${esc(m.a)}</h2>`
+  +(V.info?`<dl>${facts.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${m.note?`<p>${esc(m.note)}</p>`:''}`:'')
+  +(V.info>1?`<ol class="how">${keyed(m.d)}</ol><a class="ext" href="https://www.powerpyx.com/${m.u}/" target="_blank" rel="noopener">Still stuck? Open PowerPyx</a>`:'')
+  +`<div class="tx">${V.info?`<button class="txt un" data-act="steps">${V.info>1?'Hide the steps':'Tell me how'}</button>`:''}<button class="txt un" data-act="info">${V.info?'Hide details':'Show details'}</button></div></div>`
+  +(m.s?savePart(m):'')
+  +`<div class="body end">${btn(last?S.ch<5?'Done, start Chapter '+(S.ch+1):'Done, story finished':'Done, next one','did',m.s&&!held?'ln':'dk')}<div class="tx sp">${last||left.length<2?'<i></i>':'<button class="txt un" data-act="later">Not on my map yet</button>'}${canBack(m)?'<button class="txt un" data-act="undo">Go back one</button>':''}</div></div></section>`
+  +left.filter(x=>x!==m&&S.aside[x.id]).map(x=>`<div class="aside"><span>Set aside <b>${esc(x.a)}</b></span><button class="txt" data-act="bring" data-id="${x.id}" aria-label="Bring back ${esc(x.a)}">Bring back</button></div>`).join('')
+  +link('missions','Every mission in this chapter',"Jump to the one you're on.");
+}
+function missions(){
+  if(S.fin)return top('Story','Every mission')+`<p class="pad">You finished the story. To go back to a chapter, <a href="#catchup">change where you are</a>.</p>`;
+  const c=cur(),l=inCh(S.ch),i=l.indexOf(c),all=V.names||S.spoil,rows=l.filter((m,k)=>all||k<=i||S.did[m.id]||S.aside[m.id]),hid=l.length-rows.length;
+  return top('Chapter '+S.ch,'Every mission')+`<p class="pad">Tap the name of the one you're on, and everything above it gets ticked. Tap a circle to tick just that one.</p><ol class="ml">${rows.map(m=>{const d=!!S.did[m.id],on=m===c;return`<li class="${d?'on':on?'cur':''}"><button class="dot" role="checkbox" aria-checked="${d}" aria-label="${esc(m.a)}, done" data-act="didone" data-id="${m.id}"><i></i></button><button class="nm" data-act="jump" data-id="${m.id}"><b>${esc(m.a)}</b>${on?"<span>You're here</span>":S.aside[m.id]&&!d?'<span class="mu">Set aside</span>':''}</button></li>`}).join('')}</ol>`
+  +`<div class="pad" style="border-top:1px solid var(--ln)">${hid?`<p>${many(hid,'more mission')}. ${hid===1?'Its name appears':'Their names appear'} as you get there.</p>`:''}${S.spoil?'':`<button class="txt" data-act="names">${V.names?'Hide the later names':'Show the names in this chapter'}</button>`}</div><div class="acts"><a class="btn" href="#now">Back to Now</a></div>`;
 }
 function now(){
-  const see=V.see||S.ch,cur=see===S.ch&&!S.fin;
+  const see=V.see||S.ch,here=see===S.ch&&!S.fin;
   let o=installTip()+hero(see);
   if(see>S.ch&&!S.spoil&&!S.fin)return o+`<div class="pad" style="padding-top:22px"><h2 style="font-size:29px;padding-bottom:6px">Hidden so nothing is spoiled</h2><p style="padding-bottom:16px">Names and missables for this chapter appear when you say you've reached it.</p>${btn("I'm here now",'here','',`data-v="${see}"`)}</div>`;
   const c=CH(see);
   o+=`<a class="strip" href="#catchup"><span>${S.fin?'Finished the story. <b>Change that</b>':S.ch===1?'Already playing? <b>Pick your chapter</b>':`You're in Chapter ${S.ch}. <b>Change or catch up</b>`}</span>${GO}</a>`;
-  if(cur)o+=`<div class="warn"><h2>${esc(c.stop)}</h2><p style="margin-top:2px">${esc(c.why)}</p></div>`+saveCard();
+  if(here)o+=missionCard();
   const list=c.before.filter(b=>see>=S.ch&&!S.fin||!ONCE.has(b[0])),n=list.filter(b=>done(b[0])).length;
-  if(list.length)o+=hd(cur?'Before you go':see>S.ch?'Before you leave it':'What you could miss',`${n} of ${list.length} done`)+list.map(b=>tick(b[0],b[1],see<S.ch||S.fin?done(b[0])?'Done':'Gone if you missed it':b[2])).join('');
-  if(cur||S.fin){
+  if(list.length)o+=hd(here?'Before you go':see>S.ch?'Before you leave it':'What you could miss',`${n} of ${list.length} done`)+(here?`<div class="warn"><h3>${esc(c.stop)}</h3><p style="margin-top:2px">${esc(c.why)}</p></div>`:'')+list.map(b=>tick(b[0],b[1],see<S.ch||S.fin?done(b[0])?'Done':'Gone if you missed it':b[2])).join('');
+  if(here||S.fin){
     const ch=CHAINS.filter(x=>known(x)&&!done(x.id)&&!gone(x)),last=ch.filter(x=>x.end===S.ch).length,f=[...GUNS,...CARS].find(x=>known(x)&&x.tier===1&&!done(x.id)&&!gone(x));
     o+=hd("While you're here");
     if(ch.length)o+=link('strangers',many(ch.length,'stranger')+' could turn into more',last?(last===1?'One of them leaves':last+' of them leave')+' with this chapter.':'No names, only clues.');
@@ -82,11 +105,10 @@ function now(){
 
 // ---- your saves
 function saves(){
-  const ns=Object.keys(S.slots).map(Number).sort((a,b)=>a-b),m=nextSave(),left=m?SAVES.filter(x=>x[1]===S.ch&&!S.played[x[0]]).length:0;
+  const ns=Object.keys(S.slots).map(Number).sort((a,b)=>a-b),c=cur(),left=c?inCh(S.ch).filter(x=>x.s&&x!==c&&!S.did[x.id]).length:0;
   return top(S.fin?'After the story':'Chapter '+S.ch,'Your saves')+`<p class="pad" style="padding-bottom:4px">The game has 15 slots. This is what you put in each one.</p>`
-  +(ns.length?`<ul>${ns.map(n=>`<li class="slot"><i class="${S.hold?.slot===n?'r':''}">${n}</i><span><b>${esc(S.slots[n].t)}</b><small>${S.hold?.slot===n?'Ready to play':S.slots[n].ch?'Chapter '+S.slots[n].ch:'Your note'}</small></span><button class="txt" data-act="clear" data-v="${n}" aria-label="Clear slot ${n}">Clear</button></li>`).join('')}</ul>`:'<p class="pad mu">Nothing yet. Slots you pick on the Now page show up here.</p>')
+  +(ns.length?`<ul>${ns.map(n=>`<li class="slot"><i class="${S.hold?.slot===n?'r':''}">${n}</i><span><b>${esc(S.slots[n].t)}</b><small>${S.hold?.slot===n?'Ready to play':S.slots[n].ch?'Chapter '+S.slots[n].ch:'Your note'}</small></span><button class="txt" data-act="clear" data-v="${n}" aria-label="Clear slot ${n}">Clear</button></li>`).join('')}</ul>`:'<p class="pad mu">Nothing yet. Slots you pick on a mission show up here.</p>')
   +(left?`<div class="slot"><i class="q">?</i><span><b>${left} more to save for in this chapter</b><small>Names appear when they are next.</small></span></div>`:'')
-  +(Object.keys(S.played).some(id=>SAVES.find(x=>x[0]===id)?.[1]===S.ch)?`<div class="acts"><button class="txt" data-act="again">Show this chapter's reminders again</button></div>`:'')
   +hd('Note another save')+`<form class="pad" id="note" style="display:grid;grid-template-columns:104px 1fr;gap:10px"><label>Slot<select class="field" id="note-slot">${Array.from({length:15},(_,i)=>`<option ${i+1===freeSlot()?'selected':''}>${i+1}</option>`).join('')}</select></label><label>What it is<input class="field" id="note-text" maxlength="60" autocomplete="off" placeholder="Start of Chapter ${S.ch}"></label><button class="btn sl" style="grid-column:1/-1">Add it</button></form>`
   +hd('Good habits')+`<ul>${line('Save now before you load an old one','Loading can replace your autosave.')}${line('Keep one save for each chapter','Missions can never be replayed.')}${line("Can't save?","You're in a mission, or the police are after you.")}</ul>`;
 }
@@ -111,7 +133,8 @@ function catchup(){
 const PAGES={strangers:['One thing leads to another',CHAINS,"The game won't point you to these. Read posters, stop for people, and answer your phone."],moments:['Stop the car',MOMENTS,'Short encounters. Some give more than they seem to.'],secrets:['Strange places',SECRETS,'Only a place and a time. Take a hint if you want one.']};
 const SURPRISE=`<a class="sur" href="#surprise">${svg(PIN,34)}<span><b>Surprise me</b>Pick one that's near you</span>${GO}</a>`;
 const allTags=x=>[...(x.night?['Night']:[]),...(gone(x)?['!Gone']:x.end===S.ch&&!S.fin?['!Leaves with Chapter '+x.end]:[]),...x.t];
-const pad=t=>esc(t).replace(/\{(L1|R1)\}/g,(_,k)=>S.pad==='xb'?{L1:'LB',R1:'RB'}[k]:k);
+const KEYS={L1:'LB',R1:'RB',R2:'RT',X:'A',Y:'Y'},PSK={X:'Cross',Y:'Triangle'};
+const pad=t=>esc(t).replace(/\{(\w+)\}/g,(_,k)=>S.pad==='xb'?KEYS[k]:PSK[k]||k);
 const stage=x=>x.p&&!done(x.id)?x.p[parts(x)]:null; // the part of a chain you're on
 // The name of the part you're on. Later parts keep theirs hidden until you get there.
 const partName=x=>{const k=parts(x),p=stage(x);return p?`<div class="part"><span>${x.n===1?'One long visit':`Part ${k+1} of ${x.n}`}</span><b>${esc(p[0])}</b></div>`:x.p?`<div class="part"><span>Finished</span><p class="mu">${x.p.map(q=>esc(q[0])).join(', ')}</p></div>`:''};
@@ -223,22 +246,22 @@ function clean(p){
   o.spoil=p.spoil===true;o.fin=p.fin===true;
   for(const x of CHAINS)if(int(p.step?.[x.id],1,x.n))o.step[x.id]=p.step[x.id];
   for(const id of[...Object.keys(IT),...Object.keys(BEFORE)])if(p.on?.[id])o.on[id]=1;
-  for(const m of SAVES)if(p.played?.[m[0]])o.played[m[0]]=1;
+  oldPlays(p);for(const m of MISSIONS){if(p.did?.[m.id])o.did[m.id]=1;if(p.aside?.[m.id])o.aside[m.id]=1}
   for(let i=1;i<16;i++){const s=p.slots?.[i];if(s&&typeof s.t==='string')o.slots[i]={t:s.t.slice(0,60),ch:int(s.ch,1,5)?s.ch:0}}
-  if(p.hold&&SAVES.some(m=>m[0]===p.hold.id))o.hold={id:p.hold.id,slot:int(p.hold.slot,0,15)?p.hold.slot:0};
+  if(p.hold&&MISSIONS.some(m=>m.s?.[0]===p.hold.id))o.hold={id:p.hold.id,slot:int(p.hold.slot,0,15)?p.hold.slot:0};
   for(const id in PROG)if(int(p.prog?.[id],1,PROG[id][2]))o.prog[id]=p.prog[id];
   return o;
 }
 function read(text){
   V.pending=null;
   try{const o=JSON.parse(text);if(o.app!=='gta6-guide'||!o.progress)throw 0;
-    const p=V.pending=clean(o.progress);say(`Found a backup${/^\d{4}-\d\d-\d\d$/.test(o.saved)?' from '+o.saved:''}: ${p.fin?'story finished':'Chapter '+p.ch}, ${many(Object.keys(p.on).length+Object.keys(p.step).length,'ticked item')}, ${many(Object.keys(p.slots).length,'save slot')}.`);
+    const p=V.pending=clean(o.progress);say(`Found a backup${/^\d{4}-\d\d-\d\d$/.test(o.saved)?' from '+o.saved:''}: ${p.fin?'story finished':'Chapter '+p.ch}, ${many(Object.keys(p.on).length+Object.keys(p.step).length+Object.keys(p.did).length,'ticked item')}, ${many(Object.keys(p.slots).length,'save slot')}.`);
   }catch(e){say("That isn't a backup from this guide.")}
 }
 
 // ---- pages
-const ROUTES={now,saves,catchup,surprise,jobs,pays,finds,cars,collect,heat,options,strangers:()=>strangers('strangers'),moments:()=>strangers('moments'),secrets:()=>strangers('secrets'),crime:()=>progress('crime'),progress:()=>progress('progress'),discover:()=>progress('discover'),buttons:()=>howto('buttons','buttons'),stats:()=>howto('stats','stats'),caricons:()=>howto('caricons','cars'),phone:()=>howto('phone','phone')};
-const HOME={now:'now',saves:'now',catchup:'now',options:'now',strangers:'strangers',moments:'strangers',secrets:'strangers',surprise:'strangers',jobs:'jobs',pays:'jobs',finds:'finds',cars:'finds',collect:'finds',crime:'progress',progress:'progress',discover:'progress'};
+const ROUTES={now,missions,saves,catchup,surprise,jobs,pays,finds,cars,collect,heat,options,strangers:()=>strangers('strangers'),moments:()=>strangers('moments'),secrets:()=>strangers('secrets'),crime:()=>progress('crime'),progress:()=>progress('progress'),discover:()=>progress('discover'),buttons:()=>howto('buttons','buttons'),stats:()=>howto('stats','stats'),caricons:()=>howto('caricons','cars'),phone:()=>howto('phone','phone')};
+const HOME={now:'now',missions:'now',saves:'now',catchup:'now',options:'now',strangers:'strangers',moments:'strangers',secrets:'strangers',surprise:'strangers',jobs:'jobs',pays:'jobs',finds:'finds',cars:'finds',collect:'finds',crime:'progress',progress:'progress',discover:'progress'};
 const route=()=>{const h=location.hash.slice(1);return Object.hasOwn(ROUTES,h)?h:'now'};
 let last='';
 function draw(){
@@ -254,6 +277,7 @@ function draw(){
 const go=h=>{if(route()===h)draw();else location.hash=h};
 const up=()=>{save();draw();scrollTo(0,0);view.querySelector('h1')?.focus({preventScroll:true})};
 const dropHold=()=>{S.hold=null};
+const moved=()=>{V.info=0;V.slot='';if(S.hold&&S.hold.id!==cur()?.s?.[0])dropHold()};
 const ACT={
   tip(){try{localStorage.setItem(TIP,'1')}catch(e){}},
   see(d){V.see=+d.v===S.ch&&!S.fin?0:+d.v},
@@ -262,14 +286,23 @@ const ACT={
   step(d){V.keep.add(d.id);const x=IT[d.id],k=parts(x),j=+d.v;const n=j<=k?j-1:j;if(n)S.step[d.id]=n;else delete S.step[d.id];delete V.hint[d.id]},
   hint(d){V.hint[d.id]=((V.hint[d.id]||0)+1)%3},
   code(d){V.hint[d.id]=V.hint[d.id]?0:1},
-  saved(){V.slot=nextSave()[0]},
-  slot(d){const m=nextSave(),n=+d.v;V.slot='';S.hold={id:m[0],slot:n};if(n)S.slots[n]={t:'Before '+m[2],ch:m[1]}},
+  saved(){V.slot=cur().s[0]},
+  slot(d){const m=cur(),n=+d.v;V.slot='';S.hold={id:m.s[0],slot:n};if(n)S.slots[n]={t:'Before '+m.a,ch:m.ch}},
   unhold(){V.slot=S.hold.id;if(S.hold.slot)delete S.slots[S.hold.slot];dropHold()},
-  played(){const m=nextSave();S.played[m[0]]=1;dropHold();V.slot='';if(m[3]==='e'){if(S.ch<5)S.ch++;else S.fin=true;V.see=0;V.cu=0;up();return 1}},
-  again(){SAVES.forEach(m=>{if(m[1]===S.ch)delete S.played[m[0]]});dropHold()},
+  info(){V.info=V.info?0:1},
+  steps(){V.info=V.info>1?1:2},
+  did(){const m=cur(),l=inCh(S.ch);S.did[m.id]=1;delete S.aside[m.id];moved();if(m===l[l.length-1]){if(S.ch<5)S.ch++;else S.fin=true;V.see=0;V.cu=0;up();return 1}},
+  later(){S.aside[cur().id]=1;moved()},
+  bring(d){delete S.aside[d.id];moved()},
+  undo(){const m=cur(),l=inCh(m.ch),i=l.indexOf(m);moved();
+    if(i>0){const p=l[i-1];delete S.did[p.id];delete S.aside[p.id];return}
+    S.ch--;V.see=0;V.cu=0;const o=inCh(S.ch);o.forEach(x=>S.did[x.id]=1);delete S.did[o[o.length-1].id];up();return 1},
+  jump(d){const l=inCh(S.ch),k=l.indexOf(MS[d.id]);l.forEach((m,i)=>{if(i<k){if(!S.aside[m.id])S.did[m.id]=1}else{delete S.did[m.id];delete S.aside[m.id]}});moved();save();go('now');return 1},
+  didone(d){if(S.did[d.id])delete S.did[d.id];else{S.did[d.id]=1;delete S.aside[d.id]}moved()},
+  names(){V.names=!V.names},
   clear(d){delete S.slots[d.v];if(S.hold?.slot===+d.v)S.hold.slot=0},
   all(d){const l=group(+d.v,V.cu||S.ch),ok=l.every(x=>done(x[0]));l.forEach(x=>mark(x[0],!ok))},
-  arrive(d){const n=+d.v;if(n!==S.ch||S.fin){dropHold();SAVES.forEach(m=>{if(m[1]>=n)delete S.played[m[0]]})}S.ch=n;S.fin=false;V.see=0;V.cu=0;save();go('now');return 1},
+  arrive(d){const n=+d.v;if(n!==S.ch||S.fin){dropHold();MISSIONS.forEach(m=>{if(m.ch>=n){delete S.did[m.id];delete S.aside[m.id]}})}V.info=0;V.names=false;S.ch=n;S.fin=false;V.see=0;V.cu=0;save();go('now');return 1},
   region(d){V.at=d.v;V.pick='';pickOne();up();return 1},
   night(){V.night=!V.night},
   found(){const x=IT[V.pick];if(x.n)S.step[x.id]=parts(x)+1;else mark(x.id,true);delete V.hint[x.id];pickOne();up();return 1},
@@ -306,6 +339,6 @@ view.addEventListener('change',async e=>{
 });
 view.addEventListener('focusin',e=>{if(e.target.dataset?.prog)e.target.select()});
 view.addEventListener('submit',e=>{e.preventDefault();const n=+$('#note-slot').value,t=$('#note-text').value.trim()||'Start of Chapter '+S.ch;S.slots[n]={t:t.slice(0,60),ch:0};if(S.hold?.slot===n)S.hold.slot=0;save();draw()});
-addEventListener('hashchange',()=>{V.keep=new Set;V.msg='';V.wipe=false;V.see=0;if(route()!=='catchup')V.cu=0;if(route()!=='surprise'){V.at='';V.pick=''}draw();view.querySelector('h1')?.focus({preventScroll:true})});
+addEventListener('hashchange',()=>{V.keep=new Set;V.msg='';V.names=false;V.wipe=false;V.see=0;if(route()!=='catchup')V.cu=0;if(route()!=='surprise'){V.at='';V.pick=''}draw();view.querySelector('h1')?.focus({preventScroll:true})});
 draw();
 }

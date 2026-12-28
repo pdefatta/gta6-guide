@@ -289,7 +289,7 @@ const CHAINS=[
     "Play as Lucia near Hamlet after Lawyer Up, and answer the call.",
     "Drive to Hamlet Correctional right away and pick Shayna up.",
     "Take her where she wants to go."],"gta-6-this-is-a-free-call-from-pick-up-shayna-walkthrough"]]},
-{id:'driver',a:'A driver worth finding',b:'Millport, Vice City',r:['vice'],ch:4,end:4,n:1,t:['Good reward','!Gone after Power Play'],h:"You may not get this one. It depends on how Chapter 3 ended.",p:[
+{id:'driver',a:'A driver worth finding',b:'Millport, Vice City',r:['vice'],ch:4,end:4,n:1,t:['Good reward','Save first','!Gone after Power Play'],h:"You may not get this one. It depends on how Chapter 3 ended.",p:[
   ["Bad Driver!","",[
     "It shows up after Party Hard, if Chapter 3 ended the right way.",
     "Go to Millport and find Felipe. Do it before Power Play."],"gta-6-bad-driver-find-felipe-walkthrough"]]}];

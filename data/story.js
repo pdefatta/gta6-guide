@@ -30,13 +30,6 @@ const CHAPTERS=[
 {n:5,name:'Top of the World, Ma',stop:"Don't walk into Abe's office yet",why:'It starts the ending. Choose Postpone to keep playing.',before:[
   ['b5-cash','Move your cash to Family Savings','Pocket cash is lost, and a bigger balance can change the ending.'],
   ['b5-fee','Pay the $150,000 fee in BuckMe',"It can't come out of Family Savings."]]}];
-// Missions worth a manual save, in story order: [id, chapter, name, 'c' for a choice that sticks or 'e' for the end of the chapter]
-const SAVES=[
-['s-arnold',1,'Hey Arnold!','c'],['s-home',1,'Coming Home','c'],['s-day',1,'Day Release','c'],['s-swamp',1,'Swamped','c'],['s-tourist',1,'Tourist Trap','e'],
-['s-girls',2,"Girls' Trip",'c'],['s-delight',2,'Afternoon Delight','c'],['s-check',2,'Checking Out','e'],
-['s-dubious',3,'Dubious Provenance','c'],['s-dealer',3,"Dealer's Choice",'c'],['s-heders',3,'Meet the Heders','c'],['s-safe',3,'Safe Word','c'],['s-link',3,'The Missing Link','c'],['s-charges',3,'Hidden Charges','c'],['s-cartel',3,'The Cartel Heist','e'],
-['s-driver',4,'Bad Driver!','c'],['s-gainz',4,'Making Gainz','c'],['s-vcia',4,'VCIA Takedown','c'],['s-sunset',4,'Sunset','e'],
-['s-abe',5,'Protective Custody','e']];
 // 100% checklist: [id, name, needed, note, unit]
 const HUNDRED={
 Crime:[['p-story','Story',1,'Finish it'],['p-tasks','Optional tasks',100,'Side jobs, deliveries and car orders count'],['p-gangs','Gang operations',39,'All 39'],['p-banks','Bank jobs',22,'All 22. Empty the drawer and the safe'],['p-payday','Payday Loans',7,'All 7. Drawer and safe'],['p-smash',"Smash 'n' Grabs",34,'Out of 35. Rob the safe too'],['p-stick','Stick Ups',50,'Out of 91'],['p-vaults','Vaults',8,'All 8, late in the story'],['p-drugs','Drugs sold',100000,'Hideouts and flamingos','$'],['p-jewels','Jewelry sold',100000,'From jewelry stores','$'],['p-bills','Marked bills sold',250000,'From banks and Payday Loans','$'],['p-cars','Stolen cars sold',200000,"Randy's orders get you there",'$']],
