@@ -1,6 +1,6 @@
 // This file has to stay in the top folder, or it can't cover the whole site.
 // Change VERSION whenever any file of the guide changes. That is what tells phones to fetch the update.
-const VERSION='2026-12-28a';
+const VERSION='2026-12-28b';
 const CACHE='gta6-guide-'+VERSION,FONTS='gta6-guide-fonts';
 const FILES=['./','index.html','manifest.webmanifest','css/guide.css',
   'js/app.js','js/art.js','js/install.js',

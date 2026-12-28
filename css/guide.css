@@ -69,7 +69,7 @@ nav a:focus-visible{outline-offset:-4px}
 .hero{position:relative;height:288px;overflow:hidden}
 .hero .map{position:absolute;inset:0;width:100%;height:100%}
 .hero .in{position:absolute;left:50%;top:0;width:390px;height:288px;margin-left:-195px}
-.hero .road{position:absolute;inset:0}
+.hero .road{position:absolute;inset:0;overflow:visible}
 .hero .ttl{position:absolute;left:20px;right:20px;top:16px;z-index:1;pointer-events:none}
 .stop{position:absolute;width:48px;height:48px;margin:-24px;display:grid;place-items:center;z-index:2}
 .stop span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font:800 25px/1 var(--hd);background:var(--bk);color:var(--w);box-shadow:0 0 0 2px var(--mu)}

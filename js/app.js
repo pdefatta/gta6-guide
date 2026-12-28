@@ -48,7 +48,7 @@ function installTip(){
 }
 function hero(see){
   const hid=see>S.ch&&!S.spoil&&!S.fin,c=CH(see),reach=S.fin?5:S.ch;
-  return`<div class="hero">${HEROMAP}<div class="in">${ROADS}<path d="${ROUTE[reach-1]}" stroke="#54e0cc" stroke-width="7" stroke-linejoin="round" fill="none"/></svg>${STOPS.map(([x,y],i)=>`<button class="stop ${i+1<S.ch||S.fin?'past':i+1===S.ch?'cur':''}" style="left:${x}px;top:${y}px" data-act="see" data-v="${i+1}" aria-pressed="${see===i+1}" aria-label="Chapter ${i+1}${i+1===S.ch&&!S.fin?', where you are':''}"><span>${i+1}</span></button>`).join('')}<div class="ttl"><div class="crumb">Chapter ${see} /</div><h1 tabindex="-1">${hid?'Not yet':c.name}</h1></div></div></div>`;
+  return`<div class="hero">${HEROMAP}<div class="in">${ROADS}<path d="${ROUTE[reach-1]}" stroke="#54e0cc" stroke-width="7" stroke-linejoin="round" fill="none"/></svg>${STOPS.map(([x,y],i)=>`<button class="stop ${i+1<S.ch||S.fin?'past':i+1===S.ch?'cur':''}" style="left:${x}px;top:${y}px" data-act="see" data-v="${i+1}" aria-pressed="${see===i+1}" aria-label="Chapter ${i+1}${i+1===S.ch&&!S.fin?', where you are':''}"><span>${i+1}</span></button>`).join('')}</div><div class="ttl"><div class="crumb">Chapter ${see} /</div><h1 tabindex="-1">${hid?'Not yet':c.name}</h1></div></div>`;
 }
 function slotGrid(act){return`<div class="slots" role="group" aria-label="Save slot">${Array.from({length:15},(_,i)=>{const u=S.slots[i+1];return`<button class="${u?'used':''}" data-act="${act}" data-v="${i+1}" aria-label="Slot ${i+1}${u?', holds '+esc(u.t):''}">${i+1}</button>`}).join('')}</div>`}
 function saveCard(){
@@ -154,7 +154,7 @@ function pays(){
 
 // ---- 4 finds
 const FT=[['finds','Best first'],['cars','Cars'],['collect','Collect']];
-const find=x=>`<button class="find" role="checkbox" aria-checked="${done(x.id)}" data-act="mark" data-id="${x.id}"><span><b>${esc(x.a)}${x.end&&!done(x.id)?` <em>${gone(x)?'Gone':'Can be missed'}</em>`:''}</b><span class="tl">${esc(x.b)}</span><span class="c">${esc(x.c)}</span></span>${box}</button>${x.x?`<div class="more">${V.hint[x.id]?`<p>${esc(x.x)}</p>`:''}<button class="txt" data-act="code" data-id="${x.id}">${V.hint[x.id]?'Hide the code':'Stuck? Show the code'}</button></div>`:''}`;
+const find=x=>`<button class="find" role="checkbox" aria-checked="${done(x.id)}" data-act="mark" data-id="${x.id}"><span><b>${esc(x.a)}${x.end&&!done(x.id)&&!LATER.includes(x)?` <em>${gone(x)?'Gone':'Can be missed'}</em>`:''}</b><span class="tl">${esc(x.b)}</span><span class="c">${esc(x.c)}</span></span>${box}</button>${x.x?`<div class="more">${V.hint[x.id]?`<p>${esc(x.x)}</p>`:''}<button class="txt" data-act="code" data-id="${x.id}">${V.hint[x.id]?'Hide the code':'Stuck? Show the code'}</button></div>`:''}`;
 const tier=(t,l)=>l.length?`<section><h2 class="tier">${t}</h2>${l.map(find).join('')}</section>`:'';
 function finds(){
   const shut=x=>!V.keep.has(x.id)&&(done(x.id)||gone(x)),o=l=>l.filter(x=>known(x)&&!shut(x)),old=[...GUNS,...LASTING,...BUYS].filter(x=>known(x)&&shut(x)),hid=GUNS.filter(x=>!known(x)).length;
