@@ -5,7 +5,7 @@ An unofficial mobile companion guide for Grand Theft Auto VI. It starts as a new
 ## What's in it
 
 - **Now**: what to finish before the mission that closes your chapter, a reminder to save before big choices, and which save slot holds what.
-- **Strangers**: checklists for encounters that lead to more, one-off moments, and secrets. You see a vague clue first and tap for hints. **Surprise me** picks one near you.
+- **Strangers**: checklists for encounters that lead to more, one-off moments, and secrets. You see a vague clue first, then a hint, then the full steps. Chains name the part you're on and keep later names hidden. **Surprise me** picks one near you.
 - **Jobs**: how to run each kind of robbery cleanly, what pays in your chapter, and who buys it.
 - **Finds**: the guns, cars and upgrades worth going for first, plus collectibles.
 - **Progress**: counters for all 35 things that 100% asks for.

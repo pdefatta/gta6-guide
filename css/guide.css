@@ -107,7 +107,14 @@ nav a:focus-visible{outline-offset:-4px}
 .chain button::before{content:'';width:24px;height:24px;border-radius:50%;background:var(--bk);border:3px solid #8a87b3;box-sizing:border-box}
 .chain .on::before{background:var(--tl);border-color:var(--tl)}
 .chain .nx::before{border-color:var(--pk)}
-.chain span{margin-left:6px;color:#d9d5ee;white-space:nowrap}
+.part{margin:0 0 8px}
+.part span{display:block;font-size:14px;color:var(--mu)}
+.part b{display:block;font-size:18px;line-height:1.25}
+.per .part p{margin-top:0}
+.how{counter-reset:s;margin:10px 0 4px}
+.how li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;padding:5px 0}
+.how li::before{content:counter(s);font-family:var(--hd);font-size:21px;font-weight:700;line-height:1.15;color:var(--tl)}
+.ext{display:flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 .tags span{font-size:14px;font-weight:700;padding:1px 8px;background:var(--ln)}
 .tags .hot{background:var(--pk);color:var(--bk)}

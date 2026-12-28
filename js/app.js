@@ -111,11 +111,20 @@ function catchup(){
 const PAGES={strangers:['One thing leads to another',CHAINS,"The game won't point you to these. Read posters, stop for people, and answer your phone."],moments:['Stop the car',MOMENTS,'Short encounters. Some give more than they seem to.'],secrets:['Strange places',SECRETS,'Only a place and a time. Take a hint if you want one.']};
 const SURPRISE=`<a class="sur" href="#surprise">${svg(PIN,34)}<span><b>Surprise me</b>Pick one that's near you</span>${GO}</a>`;
 const allTags=x=>[...(x.night?['Night']:[]),...(gone(x)?['!Gone']:x.end===S.ch&&!S.fin?['!Leaves with Chapter '+x.end]:[]),...x.t];
-const hints=x=>{const h=V.hint[x.id]||0;return(h>0?`<p>${esc(x.h)}</p>`:'')+(h>1?`<p>${esc(x.d)}</p>`:'')+`<button class="txt" data-act="hint" data-id="${x.id}" aria-label="${['Give me a hint','Tell me how','Hide the hints'][h]}: ${esc(x.a)}">${['Give me a hint','Tell me how','Hide the hints'][h]}</button>`};
+const pad=t=>esc(t).replace(/\{(L1|R1)\}/g,(_,k)=>S.pad==='xb'?{L1:'LB',R1:'RB'}[k]:k);
+const stage=x=>x.p&&!done(x.id)?x.p[parts(x)]:null; // the part of a chain you're on
+// The name of the part you're on. Later parts keep theirs hidden until you get there.
+const partName=x=>{const k=parts(x),p=stage(x);return p?`<div class="part"><span>${x.n===1?'One long visit':`Part ${k+1} of ${x.n}`}</span><b>${esc(p[0])}</b></div>`:x.p?`<div class="part"><span>Finished</span><p class="mu">${x.p.map(q=>esc(q[0])).join(', ')}</p></div>`:''};
+const more=x=>{const p=stage(x),[u,n]=x.p?[p[3]&&'https://www.powerpyx.com/'+p[3]+'/','PowerPyx']:SECRETS.includes(x)?['https://sixshore.com/gta-6/guides/easter-eggs/','SixShore']:['https://gtascoop.com/guides/gta-6-random-encounters/','GTA Scoop'];return u?`<a class="ext" href="${u}" target="_blank" rel="noopener">Still stuck? Open ${n}</a>`:''};
+const hints=x=>{
+  if(x.p&&done(x.id))return'';
+  const h=V.hint[x.id]||0,p=stage(x),t=['Give me a hint','Tell me how','Hide the hints'][h];
+  return(h>0?`<p>${esc(p&&p[1]||x.h)}</p>`:'')+(h>1?`<ol class="how">${(p?p[2]:x.d).map(l=>`<li>${pad(l)}</li>`).join('')}</ol>${more(x)}`:'')+`<button class="txt" data-act="hint" data-id="${x.id}" aria-label="${t}: ${esc(p?p[0]:x.a)}">${t}</button>`;
+};
 function person(x){
   const d=done(x.id),k=parts(x);
   return`<article class="per ${d?'off':''}"><div class="h"><div><h3>${esc(x.a)}</h3><span class="tl">${esc(x.b)}</span></div>${x.n?'':`<button class="cb" role="checkbox" aria-checked="${d}" aria-label="${esc(x.a)}, done" data-act="mark" data-id="${x.id}">${box}</button>`}</div>`
-  +(x.n?`<div class="chain">${Array.from({length:x.n},(_,j)=>(j?`<i class="${j<k?'on':''}"></i>`:'')+`<button class="${j<k?'on':j===k?'nx':''}" data-act="step" data-id="${x.id}" data-v="${j+1}" aria-pressed="${j<k}" aria-label="${esc(x.a)}, part ${j+1}"></button>`).join('')}<span>${d?'Finished':k?k+' of '+x.n:x.n===1?'One long visit':x.n+' parts'}</span></div>`:'')
+  +(x.n?`<div class="chain">${Array.from({length:x.n},(_,j)=>(j?`<i class="${j<k?'on':''}"></i>`:'')+`<button class="${j<k?'on':j===k?'nx':''}" data-act="step" data-id="${x.id}" data-v="${j+1}" aria-pressed="${j<k}" aria-label="${esc(x.a)}, part ${j+1}${j<=k?': '+esc(x.p[j][0]):''}"></button>`).join('')}</div>${partName(x)}`:'')
   +`<div class="tags">${hot(allTags(x))}</div>${hints(x)}</article>`;
 }
 function strangers(r){
@@ -124,13 +133,13 @@ function strangers(r){
   return top('Strangers & secrets',t)+tabs(r,[['strangers','Chains'],['moments','Moments'],['secrets','Secrets']])+`<p class="pad">${intro}</p>${SURPRISE}`
   +(open.map(person).join('')||'<p class="pad" style="border-top:1px solid var(--ln)">You\'ve found everything here for now.</p>')
   +(old.length?`<details><summary>Finished or gone (${old.length})</summary>${old.map(person).join('')}</details>`:'')
-  +`<p class="pad mu" style="border-top:1px solid var(--ln)">${hid?`${hid} more ${hid===1?'turns':'turn'} up in later chapters. `:''}${r==='strangers'?'Tap a stop when you finish that part.':''}</p>`;
+  +`<p class="pad mu" style="border-top:1px solid var(--ln)">${hid?`${hid} more ${hid===1?'turns':'turn'} up in later chapters. `:''}${r==='strangers'?'Tap a stop when you finish that part. The next name shows up when you get there.':''}</p>`;
 }
 const openIn=k=>PEOPLE.filter(x=>known(x)&&!done(x.id)&&!gone(x)&&(V.night||!x.night)&&(x.r.includes(k)||x.r.includes('any')));
 function surprise(){
   const x=V.pick&&IT[V.pick];
   if(V.at&&!x)return top('Surprise me','Nothing left here')+`<div class="pad"><p style="padding-bottom:14px">You've found everyone the guide knows about here. Try after dark, or drive somewhere new.</p>${btn('Pick a place','away')}</div>`;
-  if(V.at)return`<div class="found">${FOUNDMAP}<div class="crumb">Surprise me /</div></div><div class="pad" style="padding-top:16px"><h1 tabindex="-1">${esc(x.a)}</h1><p class="tl" style="padding:4px 0 6px;font-size:18px">${esc(x.b)}</p><div class="tags">${hot([...(x.n>1?['Leads somewhere']:[]),...allTags(x)])}</div><div style="display:grid;gap:7px;padding-top:6px;font-size:17px">${hints(x)}</div><div class="two">${btn('Found it','found')}${btn('Pick another','another','sl')}</div><button class="txt un" style="color:var(--w);margin-top:6px" data-act="away">I'm somewhere else</button></div>`;
+  if(V.at)return`<div class="found">${FOUNDMAP}<div class="crumb">Surprise me /</div></div><div class="pad" style="padding-top:16px"><h1 tabindex="-1">${esc(x.a)}</h1><p class="tl" style="padding:4px 0 6px;font-size:18px">${esc(x.b)}</p><div class="tags">${hot([...(x.n>1?['Leads somewhere']:[]),...allTags(x)])}</div><div style="display:grid;gap:7px;padding-top:6px;font-size:17px">${x.n>1&&V.hint[x.id]?partName(x):''}${hints(x)}</div><div class="two">${btn(x.n>1?'Did this part':'Found it','found')}${btn('Pick another','another','sl')}</div><button class="txt un" style="color:var(--w);margin-top:6px" data-act="away">I'm somewhere else</button></div>`;
   return top('Surprise me','Where are you?')+`<p class="pad">The guide picks one you haven't done. You only get a clue.</p><div>${REGIONS.map(([k,n])=>{const c=openIn(k).length;return`<button class="reg" data-act="region" data-v="${k}"><i></i><span><b>${n}</b><span class="mu">${c?c+' waiting':'Nothing right now'}</span></span>${GO}</button>`}).join('')}</div><button class="sw" role="switch" aria-checked="${V.night}" data-act="night"><span><b>It's night in the game</b><span class="mu">Adds the ones that only happen after dark.</span></span><i></i></button>`;
 }
 const pickOne=()=>{const l=openIn(V.at).map(x=>x.id),o=l.length>1?l.filter(i=>i!==V.pick):l;V.pick=o.length?o[Math.floor(Math.random()*o.length)]:''};
@@ -250,7 +259,7 @@ const ACT={
   see(d){V.see=+d.v===S.ch&&!S.fin?0:+d.v},
   here(d){V.cu=+d.v;V.see=0;go('catchup');return 1},
   mark(d){V.keep.add(d.id);mark(d.id,!done(d.id))},
-  step(d){V.keep.add(d.id);const x=IT[d.id],k=parts(x),j=+d.v;const n=j<=k?j-1:j;if(n)S.step[d.id]=n;else delete S.step[d.id]},
+  step(d){V.keep.add(d.id);const x=IT[d.id],k=parts(x),j=+d.v;const n=j<=k?j-1:j;if(n)S.step[d.id]=n;else delete S.step[d.id];delete V.hint[d.id]},
   hint(d){V.hint[d.id]=((V.hint[d.id]||0)+1)%3},
   code(d){V.hint[d.id]=V.hint[d.id]?0:1},
   saved(){V.slot=nextSave()[0]},
@@ -263,7 +272,7 @@ const ACT={
   arrive(d){const n=+d.v;if(n!==S.ch||S.fin){dropHold();SAVES.forEach(m=>{if(m[1]>=n)delete S.played[m[0]]})}S.ch=n;S.fin=false;V.see=0;V.cu=0;save();go('now');return 1},
   region(d){V.at=d.v;V.pick='';pickOne();up();return 1},
   night(){V.night=!V.night},
-  found(){mark(V.pick,true);pickOne();up();return 1},
+  found(){const x=IT[V.pick];if(x.n)S.step[x.id]=parts(x)+1;else mark(x.id,true);delete V.hint[x.id];pickOne();up();return 1},
   another(){pickOne();up();return 1},
   away(){V.at='';V.pick='';up();return 1},
   job(d){V.job=d.v},
